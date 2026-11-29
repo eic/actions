@@ -16,7 +16,28 @@ Shared GitHub Actions and reusable workflows for EIC repositories, such as
 
 | Workflow | Description |
 |---|---|
+| [`fork-pr-comment`](.github/workflows/fork-pr-comment.yml) | Comment on PRs opened from a fork, asking the author to join the eic organization and open the PR from a branch in the repository |
 | [`list-open-prs`](.github/workflows/list-open-prs.yml) | Same as the [`list-open-prs`](list-open-prs/README.md) action, as a reusable workflow |
+
+### `fork-pr-comment`
+
+Call from a workflow triggered on `pull_request_target`, so that the token can
+comment on PRs from forks. The caller must grant `pull-requests: write`. PRs
+from branches in the repository itself are skipped. No PR code is checked out.
+
+```yaml
+name: Comment on fork pull requests
+
+on:
+  pull_request_target:
+    types: [opened]
+
+jobs:
+  comment:
+    permissions:
+      pull-requests: write
+    uses: eic/actions/.github/workflows/fork-pr-comment.yml@main
+```
 
 ## Versioning
 
