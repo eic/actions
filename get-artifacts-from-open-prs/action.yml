@@ -176,22 +176,29 @@ runs:
           # Only consider completed runs, and unless forks are allowed, only
           # runs whose head is in this repository. Status is matched locally
           # to keep the search index query minimal.
-          # Pick the newest run by id (monotonic, unlike created_at which has
-          # 1 s resolution) and do not rely on the API response order.
-          run_id=$(
+          # Order the runs newest first by id (monotonic, unlike created_at
+          # which has 1 s resolution), not relying on the API response order.
+          run_ids=$(
             jq -rs --arg sha "${head_sha}" --arg repo "${GH_REPO}" --arg forks "${ALLOW_FORKS}" '
               add
               | map(select(.head_sha == $sha and .status == "completed"
                            and ($forks == "true" or .repo == $repo)))
-              | max_by(.id) | .id // empty' \
+              | map(.id) | unique | reverse | .[]' \
               "${tmp}/runs.json" "${tmp}/latest_runs.json"
           )
-          if [ -z "${run_id}" ]; then
+          if [ -z "${run_ids}" ]; then
             echo "No completed run found for PR ${pr} (${head_sha})"
-          else
-            echo "Using run ${run_id}"
-            queue_artifacts "${run_id}" "${pr}" ignore
           fi
+          # Use the newest run that has any of the artifacts: a newer run may
+          # have failed early, or be of another event without artifacts.
+          for run_id in ${run_ids}; do
+            echo "Trying run ${run_id}"
+            queued=$(stat -c %s "${downloads}")
+            queue_artifacts "${run_id}" "${pr}" ignore
+            if [ "$(stat -c %s "${downloads}")" -gt "${queued}" ]; then
+              break
+            fi
+          done
           echo "::endgroup::"
         done < "${tmp}/prs.txt"
 

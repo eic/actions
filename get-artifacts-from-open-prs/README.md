@@ -11,7 +11,8 @@ This is typically used to publish per-PR documentation or reports to GitHub
 Pages next to those from the default branch.
 
 For each open PR, the newest completed run of the workflow for the PR head
-commit is used. For the PR that triggered the current run (if any), the
+commit that has at least one of the artifacts is used. Newer runs without any
+of them, e.g. because they failed early, are skipped. For the PR that triggered the current run (if any), the
 artifacts are taken from the current run instead, so the calling job must
 depend on the jobs that upload them. By default these artifacts are required
 to exist (see `if-no-artifact-found`). For all other PRs, a missing run or
